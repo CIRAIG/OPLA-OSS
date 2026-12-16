@@ -1391,3 +1391,8 @@ border-radius: 50%;
         font-size: 16px;
     }
 }
+/* Result units with an explanation on hover */
+.unit-info[title]:not([title='']) {
+    text-decoration: underline dotted;
+    cursor: help;
+}

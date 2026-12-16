@@ -42,7 +42,8 @@ const norm = s => String(s ?? '').trim().toLowerCase();
 function parseTotals(list) {
     const items = (Array.isArray(list) ? list : [])
         .filter(r => r && r.impact)
-        .map(r => ({ impact: String(r.impact), value: Number(r.value), unit: String(r.unit || '') }))
+        .map(r => ({ impact: String(r.impact).replace('Terrestrial aciditication', 'Terrestrial acidification'), value: Number(r.value), unit: String(r.unit || '').replace('S02', 'SO2').replace('P04', 'PO4') }))
+        .map(r => (r.impact === 'Land occupation' && r.unit === 'm2 arable land eq') ? { ...r, unit: 'm2 arable land eq .yr' } : (r.impact === 'Land transformation' && r.unit === 'm2 arable land eq .yr') ? { ...r, unit: 'm2 arable land eq' } : r)
         .filter(r => Number.isFinite(r.value));
     return items.length ? items : null;
 }

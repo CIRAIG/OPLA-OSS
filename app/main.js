@@ -141,7 +141,7 @@ document.addEventListener('alpine:init', () => {
                 id: "Freshwater-acidification",
                 impact: "Freshwater acidification",
                 color: "#dede01",
-                unit: "kg S02 eq"
+                unit: "kg SO2 eq"
             },
             {
                 id: "Freshwater-ecotoxicity",
@@ -153,7 +153,7 @@ document.addEventListener('alpine:init', () => {
                 id: "Freshwater-eutrophication",
                 impact: "Freshwater eutrophication",
                 color: "#377EB8",
-                unit: "kg P04 P-lim eq"
+                unit: "kg PO4 P-lim eq"
             },
             {
                 id: "Human-toxicity-cancer",
@@ -177,13 +177,13 @@ document.addEventListener('alpine:init', () => {
                 id: "Land-occupation-biodiversity",
                 impact: "Land occupation",
                 color: "#8e594e",
-                unit: "m2 arable land eq"
+                unit: "m2 arable land eq .yr"
             },
             {
                 id: "Land-transformation-biodiversity",
                 impact: "Land transformation",
                 color: "#8a794e",
-                unit: "m2 arable land eq .yr"
+                unit: "m2 arable land eq"
             },
             {
                 id: "Marine-eutrophication",
@@ -217,9 +217,9 @@ document.addEventListener('alpine:init', () => {
             },
             {
                 id: "Terrestrial-acidification",
-                impact: "Terrestrial aciditication",
+                impact: "Terrestrial acidification",
                 color: "#dede01",
-                unit: "kg S02 eq"
+                unit: "kg SO2 eq"
             },
             {
                 id: "Water-scarcity",
@@ -2100,10 +2100,77 @@ document.addEventListener('alpine:init', () => {
             return '';
         },
 
+        // Plain-language explanation of each result unit, shown on hover in the results tables
+        unitInfoTexts: {
+            'Climate change, long-term': 'Kilograms of CO2 that would cause the same temperature rise 100 years from now (GTP100).',
+            'Climate change, short-term': 'Kilograms of CO2 that would cause the same warming over the next 100 years (GWP100).',
+            'Fossil and nuclear energy use': 'Megajoules of fossil and nuclear energy used up, so no longer available to others.',
+            'Freshwater acidification': 'Kilograms of sulfur dioxide (SO2) with the same acidifying effect on lakes and rivers.',
+            'Freshwater ecotoxicity': 'Comparative toxic units for ecosystems: a relative score of harm to freshwater species. Use it to compare designs, not as an absolute value.',
+            'Freshwater eutrophication': 'Kilograms of phosphate (PO4) with the same over-fertilizing effect on lakes and rivers, which causes algal growth.',
+            'Human carcinogenic toxicity': 'Comparative toxic units for humans: an estimate of cancer cases. Very small numbers are normal.',
+            'Human non-carcinogenic toxicity': 'Comparative toxic units for humans: an estimate of non-cancer disease cases. Very small numbers are normal.',
+            'Ionizing radiation': 'Becquerels of carbon-14 with the same radiation exposure for people.',
+            'Land occupation': 'Square metres of arable land used for one year, weighted by the effect on biodiversity.',
+            'Land transformation': 'Square metres of arable land converted from its natural state, weighted by the effect on biodiversity.',
+            'Marine eutrophication': 'Kilograms of nitrogen with the same over-fertilizing effect on the sea.',
+            'Mineral resource scarcity': 'Kilograms of minerals used up, so no longer available to others.',
+            'Ozone layer depletion': 'Kilograms of CFC-11 with the same effect on the ozone layer.',
+            'Particulate matter formation': 'Kilograms of fine particles (PM2.5, smaller than 2.5 micrometres) with the same effect on breathing and health.',
+            'Photochemical ozone formation': 'Kilograms of nitrogen oxides (NOx) that form the same amount of smog (ground-level ozone).',
+            'Terrestrial acidification': 'Kilograms of sulfur dioxide (SO2) with the same acidifying effect on soils.',
+            'Water consumption': 'Cubic metres of water consumed, weighted by how scarce water is where it is used compared with the world average.',
+            'Total human health': 'Disability-adjusted life years: healthy years of life lost across the population. Very small numbers are normal.',
+            'Total ecosystem quality': 'Potentially disappeared fraction of species over one square metre for one year: the share of species lost over an area and a time.'
+        },
+
+        unitInfo(impact) {
+            return this.unitInfoTexts[impact] || '';
+        },
+
+        // Source and scale of the harmonized inventories (from published studies), matched by material name
+        harmonizedScaleRules: [
+            { pattern: /milled wheat straw fibre/i, comment: 'From a published study (Nhu et al., 2024). Scale: industrial.' },
+            { pattern: /3-hydroxyvalerate\) powder/i, comment: 'From a published study (Nhu et al., 2024). Scale: industrial.' },
+            { pattern: /3-hydroxyvalerate\) pellet/i, comment: 'From a published study (Nhu et al., 2024). Scale: industrial.' },
+            { pattern: /polybutylene succinate production/i, comment: 'From a published study (Rajendran and Han, 2022). Scale: simulation of a conceptual industrial plant.' },
+            { pattern: /polybutylene adipate terephthalate production/i, comment: 'From a published study (Luo et al., 2024). Scale: modelled industrial production.' },
+            { pattern: /polycaprolactone production/i, comment: 'From a published study (Ang et al., 2021). Scale: laboratory.' },
+            { pattern: /polyethylene furanoate production/i, comment: 'From a published study (Zuiderveen et al., 2021). Scale: industrial production modelled from a low-maturity process (TRL 4).' },
+            { pattern: /thermoplastic starch production/i, comment: 'From a published study (Surendren et al., 2024). Scale: laboratory.' },
+            { pattern: /cellulose acetate production/i, comment: 'From a published study (Liu et al., 2023). Scale: pilot to industrial.' },
+            { pattern: /sorbitol production/i, comment: 'From a published study (Suckling et al., 2025). Scale: industrial-scale model.' },
+            { pattern: /chitin production/i, comment: 'From a published study (Muñoz et al., 2018). Scale: industrial (commercial plant).' },
+            { pattern: /polyhydroxyalkanoate production(?!.*sewage)/i, comment: 'From a published study (Zong et al., 2025). Scale: pilot plant data.' },
+            { pattern: /(polyhydroxybutyrate|poly\(3-hydroxybutyrate\)) production/i, comment: 'From a published study (Kookos et al., 2018). Scale: simulation of a conceptual plant.' },
+            { pattern: /alginate production/i, comment: 'From a published study (Zhang et al., 2021). Scale: simulation of a process design.' }
+        ],
+
+        // Rewrites dataset comments into clearer wording without changing the datasets,
+        // and adds the source and scale of harmonized materials
+        formatComment(comment, name) {
+            if (name) {
+                const rule = this.harmonizedScaleRules.find(r => r.pattern.test(String(name)));
+                if (rule && !/scale:/i.test(String(comment || ''))) {
+                    comment = comment ? String(comment) + ' ' + rule.comment : rule.comment;
+                }
+            }
+            if (!comment) return comment;
+            let c = String(comment);
+            c = c.replace(/^([\d.]+) kg in per kg out \((\d+(?:\.\d+)?)% loss\)$/, 'Includes $2% material loss: $1 kg of material enters for each kg of product.');
+            c = c.replace(/^([\d.]+) kg in per kg out \(no loss\)$/, 'No material loss: $1 kg of material enters for each kg of product.');
+            return c;
+        },
+
+        getNameFromType(database, type) {
+            const itemInDatabase = database.find(item => item.id === type);
+            return itemInDatabase ? itemInDatabase.name : '';
+        },
+
         getCommentFromType(database, type) {
             const itemInDatabase = database.find(item => item.id === type);
             if (itemInDatabase) {
-                return itemInDatabase.comment;
+                return this.formatComment(itemInDatabase.comment, itemInDatabase.name);
             }
             return '';
         },
