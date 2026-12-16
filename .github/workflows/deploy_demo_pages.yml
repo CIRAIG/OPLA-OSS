@@ -2,7 +2,8 @@ name: Deploy demo to GitHub Pages
 
 on:
   release:
-    types: [published]
+    # "released" skips pre-releases (e.g. RC-V2.0.1); fires when a final release is published
+    types: [released]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only deploy for final release tags VX.X.X, or a manual run from main,
+  # so other refs are skipped instead of failing the github-pages environment rules
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$EVENT" == "release" && "$TAG" =~ ^V[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+             || [[ "$EVENT" == "workflow_dispatch" && "$REF" == "refs/heads/main" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping deploy for $EVENT ${TAG:-$REF} (only VX.X.X releases or main)"
+          fi
+
   deploy:
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -32,9 +56,11 @@ jobs:
           cp ./datasets-templates/*.js ./overwrite/datasets/
 
       - name: Compile demo
+        env:
+          DEMO_VERSION: demo-${{ github.event.release.tag_name || 'latest' }}
         run: |
           chmod +x ./compile-release.sh
-          ./compile-release.sh "demo-${{ github.event.release.tag_name || 'latest' }}"
+          ./compile-release.sh "$DEMO_VERSION"
           mkdir -p site
           cp ./dist/opla.html site/index.html
 
