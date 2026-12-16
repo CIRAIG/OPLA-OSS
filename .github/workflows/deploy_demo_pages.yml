@@ -1,0 +1,46 @@
+name: Deploy demo to GitHub Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Use template datasets
+        run: |
+          mkdir -p ./overwrite/datasets
+          cp ./datasets-templates/*.js ./overwrite/datasets/
+
+      - name: Compile demo
+        run: |
+          chmod +x ./compile-release.sh
+          ./compile-release.sh "demo-${{ github.event.release.tag_name || 'latest' }}"
+          mkdir -p site
+          cp ./dist/opla.html site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
