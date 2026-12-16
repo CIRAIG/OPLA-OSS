@@ -7,6 +7,12 @@ This tool allows users to create easy & fast Life Cycle Assessments (LCA) based 
 
 It is designed to run in any browser, completely offline, from a single HTML file.
 
+## License
+
+The code is licensed under the MIT License (see [LICENSE](LICENSE)).
+
+The files in [`documentation-and-data/`](documentation-and-data/) (documentation, harmonized inventories and material mapping) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see [`documentation-and-data/LICENSE.md`](documentation-and-data/LICENSE.md)).
+
 ## Important note
 
 EcoInvent datasets are proprietary licensed and cannot be provided within this open-source project. Therefor this repository serves as a tool for processing and analyzing datasets but does not include any datasets by default. 
